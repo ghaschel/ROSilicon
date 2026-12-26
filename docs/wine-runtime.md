@@ -40,6 +40,73 @@ it — after the `CFBundleName` of the Info.plist embedded in its loader.
 makes that ROSilicon (`com.rosilicon.wine`), and `validate.sh` refuses a tree
 without it. The process itself is still `wine` to macOS, as it always was.
 
+## Native full screen for windowed Ragnarok
+
+[0013-winemac-native-fullscreen-for-fixed-windows.patch](../Packaging/WineRuntime/patches/0013-winemac-native-fullscreen-for-fixed-windows.patch)
+lets a fixed-size game window enter a macOS full-screen Space. The patch uses
+Wine's existing native full-screen delegate and leaves the Windows window style,
+display mode, game resolution and renderer alone. It does not change the Steam
+stub, the patcher, the x87 hooks or Wine's activation policy.
+
+The launcher offers **Allow macOS Full Screen in Windowed Mode** under ⌥
+when the bundled runtime advertises `ForceNativeFullscreen` in its lock.
+The preference (`nativeFullscreen`) is off by default. Until the player makes
+a choice, the launcher leaves the value alone. Once chosen, Install/Repair and
+Play set it alongside `EditMenu` in the effective prefix before starting the game.
+
+```text
+HKCU\Software\Wine\AppDefaults\Ragexe.exe\Mac Driver
+ForceNativeFullscreen  REG_SZ  Y or N
+```
+
+The driver reads only the per-application value. It gives the Cocoa window
+a resize control while keeping its desktop size fixed. Wine still checks
+window cycling, ownership and maximized state. Borderless windows, owned
+dialogs, tool windows and resizable clients keep their existing behavior.
+
+While in the Space, the driver keeps the original client rectangle for
+Windows and fits the Cocoa view to the available area. Pointer events use
+the inverse transform. Cursor warping and clipping use the forward transform.
+Both operate in screen points before Wine's usual Retina conversion. Leaving
+full screen restores the window frame and size constraints.
+
+### Building and checking the change
+
+Run `make fullscreen-test` to check the geometry used by the patch without
+opening Wine or a window. `swift test` covers the launcher setting and registry
+commands with an injected runner.
+
+For a local test before the new runtime is published, use a fresh checkout
+of this branch and build with `make runtime`, then `make`. The source lock
+advances to r23. The r22 release remains the build input, and `make restore`
+alone cannot produce the new driver. The build embeds the driver in a separate
+app before signing. Never replace files inside a running or signed app.
+
+Once all clients and launchers have exited, point `RO_ROOT` at a disposable
+copy of the installation to reuse the downloaded game. Clear any advanced
+`WINEPREFIX` override so the test cannot point back at the original prefix.
+
+To test with the installed wrapper's other resources, copy its
+`Contents/Resources` to a separate staging directory outside both apps.
+In that directory use the newly built app's entire `Wine` tree in place
+of the old one. If the original app includes ROMetal, run `make rometal`
+before `make` so the new tree includes its bridge. Point `RO_TOOLS` at the
+staging directory when starting the newly built launcher. Leave both signed
+bundles intact. Check the following before release.
+
+1. Leave the option off. Confirm the updater and Setup work as before.
+2. Set the client to windowed mode at a smaller resolution. Turn on the
+   option and use the normal Play buttons. Only the game should gain the
+   full-screen control.
+3. Enter the Space. Check the center, four corners, wheel and right-drag
+   against visible targets. Check that clicks on the bars do nothing.
+4. Switch away and back with ⌘Tab several times. Check for minimization,
+   focus loss or a display-mode change. Exit the Space and verify the
+   original size, position and pointer alignment. Repeat on a second display
+   if available, and with two clients.
+5. Turn the option off and relaunch. Verify the previous window behavior
+   and the independently selected Command shortcuts.
+
 ## MoltenVK
 
 Vulkan on macOS is MoltenVK, which the tree carries as

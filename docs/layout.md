@@ -45,7 +45,7 @@ Sources/ROSilicon/
   Downloader.swift       resumable ranged downloads, retries, md5
   Installer.swift        the install stages
   GameRunner.swift       the launch path
-  GameKeyboardSettings.swift  the saved Command-shortcut choice and Wine setting
+  GameMacDriverSettings.swift  per-game Wine keyboard and fullscreen settings
   FunctionKeys.swift     the Mac's F1–F12 mode, borrowed while the game runs
   LaunchOptions.swift    WINEDEBUG and the extra variables, as typed
   X87Backend.swift       the choice between the two x87 hooks

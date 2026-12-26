@@ -73,6 +73,18 @@ folder, the client's download URL, a Metal frame-rate overlay, the choice of
 [x87 translation](docs/x87-translation.md), `WINEDEBUG` and extra environment
 variables, `winecfg` and `cmd.exe`, and **Copy Log**.
 
+### Full screen with ⌘Tab
+
+Keep Ragnarok in **windowed mode** in Setup. Hold **⌥ Option** when opening
+the launcher’s `…` menu, turn on **Allow macOS Full Screen in Windowed Mode**,
+then launch the game. Click the green button on the game window to enter or
+leave its own Space. The game keeps its chosen resolution and aspect ratio, so
+you may see black bars. Turn the option off before the next launch to restore
+the usual window controls.
+
+The option is off by default and only appears with a [Wine runtime that
+supports it](docs/wine-runtime.md#native-full-screen-for-windowed-ragnarok).
+
 ## Where the game lives
 
 Everything the launcher installs goes in one folder:

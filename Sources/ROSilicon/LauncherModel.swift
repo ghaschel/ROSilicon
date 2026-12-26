@@ -85,11 +85,8 @@ final class LauncherModel: ObservableObject {
     }
     /// Saved immediately, applied on the next Install/Repair or Play. Changing
     /// a preference must not start Wine or initialize a prefix on its own.
-    @Published var commandShortcuts = GameKeyboardSettings.load(
-        from: .standard).commandShortcuts {
-        didSet {
-            GameKeyboardSettings(commandShortcuts: commandShortcuts).save(to: .standard)
-        }
+    @Published var macDriver = GameMacDriverSettings.load(from: .standard) {
+        didSet { macDriver.save(to: .standard) }
     }
     /// Holds the Mac's top row on F1–F12 while a client is open, for the
     /// game's hotkey bars. Off unless asked for: it is a setting for the whole
@@ -253,11 +250,11 @@ final class LauncherModel: ObservableObject {
     func install(reinstallClient: Bool = false) {
         guard !phase.isBusy else { return }
         let paths = self.paths
-        let keyboard = GameKeyboardSettings(commandShortcuts: commandShortcuts)
+        let settings = macDriver
         let url = URL(string: clientURLText.trimmingCharacters(in: .whitespaces))
             ?? Paths.defaultClientURL
         start(.working) { [reporter] in
-            try await Installer(paths: paths, reporter: reporter, keyboard: keyboard)
+            try await Installer(paths: paths, reporter: reporter, macDriver: settings)
                 .installEverything(clientURL: url, reinstallClient: reinstallClient)
         }
     }
@@ -268,7 +265,7 @@ final class LauncherModel: ObservableObject {
         guard canPlay else { return }
         let runner = GameRunner(
             paths: paths, reporter: reporter, metalHUD: metalHUD, options: launchOptions,
-            keyboard: GameKeyboardSettings(commandShortcuts: commandShortcuts), x87: x87Backend,
+            macDriver: macDriver, x87: x87Backend,
             vulkan: vulkanDriver, d3d9: d3d9Backend,
             renderScale: rometalRenderScale, antiAliasing: rometalAntiAliasing, sprites: rometalSprites,
             frameCap: rometalFrameCap)

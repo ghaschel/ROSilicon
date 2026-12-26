@@ -168,6 +168,13 @@ while IFS= read -r binary; do
   ')
 done < "$mach_o_list"
 
+# The launcher offers the option only when the embedded lock advertises it.
+mac_driver="$runtime/lib/wine/x86_64-unix/winemac.so"
+strings -a "$mac_driver" | grep -F 'ForceNativeFullscreen' >/dev/null || {
+  echo "The Wine Mac driver lacks ForceNativeFullscreen: $mac_driver" >&2
+  exit 1
+}
+
 secur32="$runtime/lib/wine/x86_64-unix/secur32.so"
 [[ -f "$secur32" ]] || {
   echo "Wine secur32 backend is missing: $secur32" >&2
