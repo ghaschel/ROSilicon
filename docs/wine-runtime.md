@@ -26,13 +26,16 @@ Everything below the launcher is x86_64, but Homebrew stopped building Intel
 bottles in September 2026, so the runtime is built on Apple Silicon under
 Rosetta 2: Xcode's clang compiles the host side for x86_64 against headers from
 the arm64 Homebrew, and mingw-w64 compiles the Windows side as it would anywhere.
-Wine loads FreeType, GnuTLS and Vulkan by name at run time, and configure
-learns those names by linking against x86_64 copies. The Vulkan loader and the
+Wine loads FreeType, GnuTLS and Vulkan by name at run time. Configure
+learns the first two names by linking against x86_64 copies. The Vulkan loader and the
 drivers behind it are described in [KosmicKrisp](kosmickrisp.md). Those copies,
 like the mtld3d and library overlays assembled into the tree, come from the
 runtime the lock pinned before, so each release is built on the last one; the
 first was built on WoWSilicon's r15. MoltenVK is the exception — see below. The
-runtime targets macOS 14, like the app.
+runtime targets macOS 14, like the app. Building with the macOS 27 SDK can
+make configure detect `pipe2` even for that older target. Wine calls the
+function without an availability check, so `build.sh` selects Wine's
+`pipe` and `fcntl` fallback and `validate.sh` checks the imports of `ntdll.so`.
 
 Wine's Mac driver titles its application menu — and the Hide and Quit items in
 it — after the `CFBundleName` of the Info.plist embedded in its loader.
@@ -51,8 +54,9 @@ stub, the patcher, the x87 hooks or Wine's activation policy.
 The launcher offers **Allow macOS Full Screen in Windowed Mode** under ⌥
 when the bundled runtime advertises `ForceNativeFullscreen` in its lock.
 The preference (`nativeFullscreen`) is off by default. Until the player makes
-a choice, the launcher leaves the value alone. Once chosen, Install/Repair and
-Play set it alongside `EditMenu` in the effective prefix before starting the game.
+a choice, the launcher leaves the value alone. Once chosen, Install/Repair sets
+it alongside `EditMenu` in the selected profile. Play writes both values to the
+game's effective prefix, including any advanced `WINEPREFIX` override.
 
 ```text
 HKCU\Software\Wine\AppDefaults\Ragexe.exe\Mac Driver
@@ -67,7 +71,10 @@ dialogs, tool windows and resizable clients keep their existing behavior.
 While in the Space, the driver keeps the original client rectangle for
 Windows and fits the Cocoa view to the available area. Pointer events use
 the inverse transform. Cursor warping and clipping use the forward transform.
-Both operate in screen points before Wine's usual Retina conversion. Leaving
+Both operate in screen points before Wine's usual Retina conversion.
+[0014](../Packaging/WineRuntime/patches/0014-winemac-stabilize-fullscreen-pixel-boundaries.patch)
+corrects floating-point roundoff at whole and half points so Wine's conversion
+to integer pixels keeps the pointer on the same pixel after a warp. Leaving
 full screen restores the window frame and size constraints.
 
 ### Building and checking the change
@@ -109,10 +116,10 @@ bundles intact. Check the following before release.
 
 ## MoltenVK
 
-Vulkan on macOS is MoltenVK, which the tree carries as
-`lib/external/libMoltenVK.dylib`, with `lib/wine/x86_64-unix/libvulkan.1.dylib`
-symlinked to it: there is no x86_64 Vulkan loader to probe, so `build.sh` tells
-configure that soname outright and `assemble.sh` makes it resolve.
+`build.sh` supplies the Vulkan loader name to configure. The symlink at
+`lib/wine/x86_64-unix/libvulkan.1.dylib` points to the Khronos loader in
+`lib/external`. The launcher uses `VK_DRIVER_FILES` to select the manifest for
+MoltenVK or KosmicKrisp. MoltenVK itself lives at `lib/external/libMoltenVK.dylib`.
 
 Unlike the other overlays it is not inherited from the previous runtime but
 rebuilt from the Khronos release `runtime-lock.json` pins — the

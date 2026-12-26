@@ -10,7 +10,6 @@ static void near_value(CGFloat actual, CGFloat expected)
 static void check_fit(CGRect game, CGRect screen, CGRect expected)
 {
     CGAffineTransform forward = fullscreen_transform(game, screen);
-    CGAffineTransform inverse = CGAffineTransformInvert(forward);
     CGRect image = CGRectApplyAffineTransform(game, forward);
     CGRect bounds = fullscreen_bounds(game, screen, forward);
 
@@ -32,7 +31,7 @@ static void check_fit(CGRect game, CGRect screen, CGRect expected)
             CGFloat y = j * (game.size.height - 0.5) / 2;
             CGPoint physical = CGPointMake(screen.origin.x + (x - bounds.origin.x) * screen.size.width / bounds.size.width,
                                            screen.origin.y + (y - bounds.origin.y) * screen.size.height / bounds.size.height);
-            CGPoint logical = CGPointApplyAffineTransform(physical, inverse);
+            CGPoint logical = fullscreen_logical_point(physical, forward);
             near_value(logical.x, x + game.origin.x);
             near_value(logical.y, y + game.origin.y);
             assert(CGRectContainsPoint(image, physical));
@@ -44,6 +43,34 @@ static void check_fit(CGRect game, CGRect screen, CGRect expected)
     near_value(clip.origin.y, image.origin.y);
     near_value(clip.size.width, image.size.width);
     near_value(clip.size.height, image.size.height);
+}
+
+/* Wine converts to pixels and floors both axes. An approximate match can
+   still land in the adjacent pixel, especially on a display to the left. */
+static void check_pixels(CGRect game, CGRect screen, int pixels_per_point)
+{
+    CGAffineTransform forward = fullscreen_transform(game, screen);
+    int width = game.size.width * pixels_per_point;
+    int height = game.size.height * pixels_per_point;
+
+    for (int i = 0; i < width || i < height; ++i)
+    {
+        CGPoint pixel = CGPointMake(game.origin.x * pixels_per_point + i % width,
+                                    game.origin.y * pixels_per_point + i % height);
+        CGPoint point = CGPointMake(pixel.x / pixels_per_point, pixel.y / pixels_per_point);
+        CGPoint physical = CGPointApplyAffineTransform(point, forward);
+        CGPoint logical = fullscreen_logical_point(physical, forward);
+        assert(floor(logical.x * pixels_per_point) == pixel.x);
+        assert(floor(logical.y * pixels_per_point) == pixel.y);
+
+        /* Preserve real fractions just below an integer boundary. */
+        point.x -= 0.001;
+        point.y -= 0.001;
+        physical = CGPointApplyAffineTransform(point, forward);
+        logical = fullscreen_logical_point(physical, forward);
+        near_value(logical.x, point.x);
+        near_value(logical.y, point.y);
+    }
 }
 
 int main(void)
@@ -61,6 +88,9 @@ int main(void)
     check_fit(CGRectMake(99, -800, 2560, 1440), CGRectMake(0, -900, 1440, 900),
               CGRectMake(0, -855, 1440, 810));
     check_fit(game, game, game);
+    check_pixels(CGRectMake(577, 330, 800, 600), CGRectMake(0, 0, 1512, 945), 1);
+    check_pixels(CGRectMake(-1700.5, 90, 1280, 720), CGRectMake(-1728, 38, 1728, 1117), 2);
+    check_pixels(CGRectMake(99, -800, 2560, 1440), CGRectMake(0, -900, 1440, 900), 1);
     assert(CGAffineTransformIsIdentity(fullscreen_transform(CGRectZero, screen)));
     assert(CGAffineTransformIsIdentity(fullscreen_transform(game, CGRectZero)));
 

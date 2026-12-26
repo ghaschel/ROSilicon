@@ -26,7 +26,7 @@ done
 
 [[ -n "$runtime" ]] || usage
 
-for command in file jq otool shasum strings; do
+for command in file jq nm otool shasum strings; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "Required validation command not found: $command" >&2
     exit 1
@@ -168,12 +168,25 @@ while IFS= read -r binary; do
   ')
 done < "$mach_o_list"
 
-# The launcher offers the option only when the embedded lock advertises it.
+# A weak import still crashes on macOS < 27 when Wine calls it unconditionally.
+ntdll_imports="$(nm -uj "$runtime/lib/wine/x86_64-unix/ntdll.so")"
+if grep -Fxq '_pipe2' <<< "$ntdll_imports"; then
+  echo "Wine ntdll imports pipe2, which requires macOS 27. Rebuild with ac_cv_func_pipe2=no." >&2
+  exit 1
+fi
+
+# Clang can inline the registry lookup and split its key into wide constants.
+# Check the driver's flag and Cocoa selector alongside the launcher's feature.
 mac_driver="$runtime/lib/wine/x86_64-unix/winemac.so"
-strings -a "$mac_driver" | grep -F 'ForceNativeFullscreen' >/dev/null || {
-  echo "The Wine Mac driver lacks ForceNativeFullscreen: $mac_driver" >&2
+jq -e '.features | type == "array" and index("ForceNativeFullscreen") != null' "$embedded_manifest" >/dev/null || {
+  echo "The runtime lock does not advertise ForceNativeFullscreen." >&2
   exit 1
 }
+if ! nm -jU "$mac_driver" | grep -Fx '_force_native_fullscreen' >/dev/null ||
+   ! strings -a "$mac_driver" | grep -Fx 'updateFixedFullscreen' >/dev/null; then
+  echo "The Wine Mac driver lacks ForceNativeFullscreen: $mac_driver" >&2
+  exit 1
+fi
 
 secur32="$runtime/lib/wine/x86_64-unix/secur32.so"
 [[ -f "$secur32" ]] || {
