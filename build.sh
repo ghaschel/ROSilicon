@@ -147,6 +147,24 @@ echo "==> assembling $APP_NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/$EXECUTABLE"
+# SwiftPM can add the build machine's Xcode and Metal toolchain directories
+# to the release executable. Keep system and bundle-relative search paths.
+# Edit only the staged copy, before signing the enclosing app.
+launcher="$APP/Contents/MacOS/$EXECUTABLE"
+while IFS= read -r rpath; do
+    case "$rpath" in
+        /usr/lib/*|/System/Library/*|@loader_path*|@executable_path*) ;;
+        /*) install_name_tool -delete_rpath "$rpath" "$launcher" ;;
+    esac
+done < <(otool -l "$launcher" | awk '
+    $1 == "cmd" && $2 == "LC_RPATH" { read_path = 1; next }
+    read_path && $1 == "path" {
+        sub(/^[[:space:]]*path /, "")
+        sub(/ \(offset [0-9]+\)$/, "")
+        print
+        read_path = 0
+    }
+')
 cp "$DXVK" "$APP/Contents/Resources/d3d9.dll"
 echo "    d3d9.dll ($DXVK_ORIGIN): $DXVK"
 mkdir -p "$APP/Contents/Resources/kosmickrisp"
