@@ -189,7 +189,7 @@
 "log.command_shortcuts_on" = "Atalhos do jogo com Command ativados: menu Editar do Mac desativado para Ragexe.exe.";
 "log.command_shortcuts_off" = "Atalhos do jogo com Command desativados: comandos de edição do Mac restaurados para Ragexe.exe.";
 "log.native_fullscreen_on" = "Tela cheia do macOS ativada para o Ragexe.exe no modo janela.";
-"log.native_fullscreen_off" = "Comportamento padrão da janela do Ragexe.exe restaurado.";
+"log.native_fullscreen_off" = "Tela cheia do macOS desativada para o Ragexe.exe no modo janela.";
 "log.function_keys_standard" = "Teclas de função: F1–F12 para o jogo, restauradas ao fechar";
 "log.function_keys_restored" = "Teclas de função: de volta ao ajuste do próprio Mac";
 "log.function_keys_not_restored" = "Teclas de função: não foi possível restaurar — veja Ajustes do Sistema › Teclado";

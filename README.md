@@ -75,15 +75,18 @@ variables, `winecfg` and `cmd.exe`, and **Copy Log**.
 
 ### Full screen with ⌘Tab
 
-Keep Ragnarok in **windowed mode** in Setup. Hold **⌥ Option** when opening
-the launcher’s `…` menu, turn on **Allow macOS Full Screen in Windowed Mode**,
-then launch the game. Click the green button on the game window to enter or
-leave its own Space. The game keeps its chosen resolution and aspect ratio, so
-you may see black bars. Turn the option off before the next launch to restore
-the usual window controls.
+Choose **windowed mode** in Setup and launch Ragnarok. Click the green button
+on the game window to enter or leave its own macOS Space. The game keeps its
+chosen resolution and aspect ratio, so you may see black bars.
 
-The option is off by default and only appears with a [Wine runtime that
-supports it](docs/wine-runtime.md#native-full-screen-for-windowed-ragnarok).
+[Supported Wine runtimes](docs/wine-runtime.md#native-full-screen-for-windowed-ragnarok)
+enable the green button by default. To restore the usual window controls,
+hold **⌥ Option** while opening the launcher’s `…` menu, turn off
+**Allow macOS Full Screen in Windowed Mode**, then relaunch the game.
+
+If you choose **fullscreen** in Setup, switch back to **Ragnarok Online**
+using ⌘Tab, AltTab or the Dock. The [r27 runtime](docs/wine-runtime.md#switching-back-to-dedicated-fullscreen)
+keeps the game window open while you switch apps.
 
 ## Where the game lives
 
@@ -109,6 +112,11 @@ Trash.
   verifies what it already has.
 - **The function keys still change the brightness.** Turn on **Use F1–F12 as
   Function Keys in Game** — and note it only applies while a client is open.
+- **Right-drag won't rotate the camera with BetterMouse running.** With the
+  game open, choose **Exception → Add running apps** in BetterMouse and select
+  **Ragnarok Online**. Under **Click Through & Pan**, click the pan assignment
+  box, then left-click it again to select **No button pan**. Leave the other
+  bindings unchanged. Close the settings panel and try right-drag again.
 - **The game crashes or will not start.** Hold ⌥ in the `…` menu, switch **x87
   Translation** to **None (Stock Rosetta)** and try again: it is slower, but it
   tells a bug in the speed-up apart from a bug in the game. Then **Copy Log** and

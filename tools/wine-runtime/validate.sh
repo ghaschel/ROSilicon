@@ -188,6 +188,57 @@ if ! nm -jU "$mac_driver" | grep -Fx '_force_native_fullscreen' >/dev/null ||
   exit 1
 fi
 
+if ! jq -e '.features | index("DedicatedFullscreenRestore") != null' "$embedded_manifest" >/dev/null ||
+   ! strings -a "$mac_driver" | grep -Fx 'restoreDedicatedFullscreen' >/dev/null ||
+   ! strings -a "$mac_driver" | grep -Fx 'isDedicatedFullscreenWindow:' >/dev/null ||
+   ! strings -a "$mac_driver" | grep -Fx 'deferMinimizeForWindow:' >/dev/null; then
+  echo "The Wine Mac driver lacks dedicated fullscreen restore support." >&2
+  exit 1
+fi
+
+# The early minimize check spans both Unix modules. A mixed build would
+# still minimize the Windows client before the Mac driver could intervene.
+if ! jq -e '.features | index("KeepFullscreenVisible") != null' "$embedded_manifest" >/dev/null ||
+   ! strings -a "$runtime/lib/wine/x86_64-unix/win32u.so" | grep -F 'keeping fullscreen client visible during app switch' >/dev/null ||
+   ! strings -a "$mac_driver" | grep -Fx 'keepFullscreenWindow:foreground:' >/dev/null; then
+  echo "The Wine runtime lacks the dedicated fullscreen minimize check." >&2
+  exit 1
+fi
+
+# Both the child process dispatcher and the loader must understand the
+# named app layout. build.sh adds the actual bundles to its signed copy.
+unix_dir="$runtime/lib/wine/x86_64-unix"
+if ! jq -e '.features | index("RagnarokDockBundles") != null' "$embedded_manifest" >/dev/null ||
+   ! strings -a "$unix_dir/ntdll.so" | grep -Fx '%s/%s.app/Contents/MacOS/%s' >/dev/null ||
+   ! strings -a "$unix_dir/wine" | grep -Fx '../../../ntdll.so' >/dev/null; then
+  echo "The runtime lacks the Ragnarok app bundle loaders." >&2
+  exit 1
+fi
+if [[ -f "$runtime/../../Info.plist" ]]; then
+  game_plist="$unix_dir/Ragnarok Online.app/Contents/Info.plist"
+  if [[ "$(plutil -extract CFBundleIdentifier raw "$game_plist")" != com.rosilicon.wine.game ]]; then
+    echo "The game loader needs the dedicated fullscreen bundle identifier." >&2
+    exit 1
+  fi
+  for name in "RO Updater" "RO Setup" "Ragnarok Online"; do
+    app="$unix_dir/$name.app"
+    [[ -s "$app/Contents/Resources/AppIcon.icns" &&
+       "$(plutil -extract CFBundleDisplayName raw "$app/Contents/Info.plist")" == "$name" ]] || {
+      echo "Missing client name or app icon in $app" >&2
+      exit 1
+    }
+    codesign --verify --strict "$app"
+    arch -x86_64 "$app/Contents/MacOS/$name" --version >/dev/null
+  done
+fi
+for arch_dir in i386-windows x86_64-windows; do
+  driver="$runtime/lib/wine/$arch_dir/winemac.drv"
+  if ! strings -a "$driver" | grep -Fx 'PrivateExtractIconsW' >/dev/null; then
+    echo "Missing Ragnarok icon lookup in $driver" >&2
+    exit 1
+  fi
+done
+
 secur32="$runtime/lib/wine/x86_64-unix/secur32.so"
 [[ -f "$secur32" ]] || {
   echo "Wine secur32 backend is missing: $secur32" >&2

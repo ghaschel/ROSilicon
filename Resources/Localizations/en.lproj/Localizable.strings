@@ -192,7 +192,7 @@
 "log.command_shortcuts_on" = "Game Command shortcuts on: the Mac Edit menu is disabled for Ragexe.exe.";
 "log.command_shortcuts_off" = "Game Command shortcuts off: Mac editing commands restored for Ragexe.exe.";
 "log.native_fullscreen_on" = "Enabled native full screen for windowed Ragexe.exe.";
-"log.native_fullscreen_off" = "Restored default window behavior for Ragexe.exe.";
+"log.native_fullscreen_off" = "Disabled native full screen for windowed Ragexe.exe.";
 "log.function_keys_standard" = "Function keys: F1–F12 for the game, restored when it closes";
 "log.function_keys_restored" = "Function keys: back to the Mac's own setting";
 "log.function_keys_not_restored" = "Function keys: could not be put back — check System Settings › Keyboard";

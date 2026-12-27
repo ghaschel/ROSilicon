@@ -49,7 +49,8 @@ struct GameMacDriverSettingsTests {
             "WINEDEBUG": "+seh"
         ]
         let calls = Calls()
-        try await settings.apply(wine: wine, environment: environment, reporter: .silent) {
+        try await settings.apply(wine: wine, environment: environment, reporter: .silent,
+                                 supportsNativeFullscreen: false) {
             executable, arguments, actualEnvironment in
             #expect(executable == wine)
             #expect(arguments == settings.registryArguments)
@@ -72,26 +73,27 @@ struct GameMacDriverSettingsTests {
             try await GameMacDriverSettings(commandShortcuts: enabled).apply(
                 wine: URL(filePath: "/test/wine"),
                 environment: ["WINEPREFIX": "/test/prefix"],
-                reporter: .silent, run: run)
+                reporter: .silent, supportsNativeFullscreen: false, run: run)
         }
         #expect(await values.items == ["disabled", "disabled", "key", "key", "disabled"])
     }
 
-    @Test func fullscreenIsUnmanagedUntilChosenAndRemembersOff() async throws {
+    @Test func fullscreenDefaultsOnAndRespectsSavedChoices() async throws {
         let suite = "ROSiliconTests.fullscreen.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        var settings = GameMacDriverSettings.load(from: defaults)
-        #expect(!settings.nativeFullscreen)
-        settings.commandShortcuts = false
-        settings.save(to: defaults)
-        #expect(defaults.object(forKey: GameMacDriverSettings.fullscreenKey) == nil)
+        #expect(GameMacDriverSettings().nativeFullscreen)
+        defaults.set(false, forKey: GameMacDriverSettings.shortcutsKey)
 
-        for choice in [nil, true, false] as [Bool?] {
-            if let choice { settings.nativeFullscreen = choice }
-            settings.save(to: defaults)
+        for choice in [nil, false, true] as [Bool?] {
+            if let choice {
+                var settings = GameMacDriverSettings.load(from: defaults)
+                settings.nativeFullscreen = choice
+                settings.save(to: defaults)
+            }
             let saved = GameMacDriverSettings.load(from: defaults)
-            #expect(saved.nativeFullscreen == (choice ?? false))
+            #expect(defaults.object(forKey: GameMacDriverSettings.fullscreenKey) as? Bool == choice)
+            #expect(saved.nativeFullscreen == (choice ?? true))
             #expect(!saved.commandShortcuts)
             let calls = Values()
             try await saved.apply(wine: URL(filePath: "/test/wine"),
@@ -102,17 +104,18 @@ struct GameMacDriverSettingsTests {
                     #expect(args == [
                         "reg", "add", #"HKCU\Software\Wine\AppDefaults\Ragexe.exe\Mac Driver"#,
                         "/v", "ForceNativeFullscreen", "/t", "REG_SZ", "/d",
-                        choice == true ? "Y" : "N", "/f"
+                        choice == false ? "N" : "Y", "/f"
                     ])
                 }
                 await calls.record(args[4])
             }
-            #expect(await calls.items == (choice == nil ? ["EditMenu"] : ["EditMenu", "ForceNativeFullscreen"]))
+            #expect(await calls.items == ["EditMenu", "ForceNativeFullscreen"])
         }
     }
 
-    @Test func olderRuntimeKeepsKeyboardSettingOnly() async throws {
-        let settings = GameMacDriverSettings(fullscreenPreference: true)
+    @Test(arguments: [true, false])
+    func olderRuntimeKeepsKeyboardSettingOnly(enabled: Bool) async throws {
+        let settings = GameMacDriverSettings(nativeFullscreen: enabled)
         let calls = Calls()
         try await settings.apply(wine: URL(filePath: "/test/wine"), environment: [:],
                                  reporter: .silent, supportsNativeFullscreen: false) { _, args, _ in
@@ -126,7 +129,7 @@ struct GameMacDriverSettingsTests {
         let logs = Calls()
         let reporter = Reporter(log: { _ in await logs.record() }, step: { _ in }, progress: { _ in })
         await #expect(throws: ProcessFailure.self) {
-            try await GameMacDriverSettings(fullscreenPreference: true).apply(
+            try await GameMacDriverSettings().apply(
                 wine: URL(filePath: "/test/wine"), environment: [:],
                 reporter: reporter, supportsNativeFullscreen: true
             ) { _, args, _ in

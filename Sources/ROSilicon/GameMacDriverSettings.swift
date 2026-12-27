@@ -5,13 +5,8 @@ import Foundation
 struct GameMacDriverSettings: Sendable {
     var commandShortcuts = true
 
-    // Leave existing prefixes alone until the player has made a choice.
-    // An explicit off must still undo a previous on in every profile.
-    var fullscreenPreference: Bool?
-    var nativeFullscreen: Bool {
-        get { fullscreenPreference ?? false }
-        set { fullscreenPreference = newValue }
-    }
+    // Allow the green button. The game still chooses its own display mode.
+    var nativeFullscreen = true
 
     static let fullscreenKey = "nativeFullscreen"
     static let shortcutsKey = "commandShortcuts"
@@ -19,14 +14,12 @@ struct GameMacDriverSettings: Sendable {
 
     static func load(from defaults: UserDefaults) -> Self {
         Self(commandShortcuts: defaults.object(forKey: shortcutsKey) as? Bool ?? true,
-             fullscreenPreference: defaults.object(forKey: fullscreenKey) as? Bool)
+             nativeFullscreen: defaults.object(forKey: fullscreenKey) as? Bool ?? true)
     }
 
     func save(to defaults: UserDefaults) {
         defaults.set(commandShortcuts, forKey: Self.shortcutsKey)
-        if let fullscreenPreference {
-            defaults.set(fullscreenPreference, forKey: Self.fullscreenKey)
-        }
+        defaults.set(nativeFullscreen, forKey: Self.fullscreenKey)
     }
 
     /// Both choices are explicit and idempotent. "key" restores the bundled
@@ -63,12 +56,12 @@ struct GameMacDriverSettings: Sendable {
         await reporter.log(commandShortcuts
             ? Strings.logCommandShortcutsOn : Strings.logCommandShortcutsOff)
 
-        guard supportsNativeFullscreen, let fullscreenPreference else { return }
+        guard supportsNativeFullscreen else { return }
         try Task.checkCancellation()
-        let fullscreen = arguments("ForceNativeFullscreen", value: fullscreenPreference ? "Y" : "N")
+        let fullscreen = arguments("ForceNativeFullscreen", value: nativeFullscreen ? "Y" : "N")
         try await run(wine, fullscreen, registryEnvironment)
         try Task.checkCancellation()
-        await reporter.log(fullscreenPreference
+        await reporter.log(nativeFullscreen
             ? Strings.logNativeFullscreenOn : Strings.logNativeFullscreenOff)
     }
 }
