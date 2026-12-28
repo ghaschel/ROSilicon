@@ -38,7 +38,21 @@ Wine's Mac driver titles its application menu — and the Hide and Quit items in
 it — after the `CFBundleName` of the Info.plist embedded in its loader.
 [0009-loader-name-the-app-rosilicon.patch](../Packaging/WineRuntime/patches/0009-loader-name-the-app-rosilicon.patch)
 makes that ROSilicon (`com.rosilicon.wine`), and `validate.sh` refuses a tree
-without it. The process itself is still `wine` to macOS, as it always was.
+without it. The default loader still runs as `wine`.
+
+For the three programs in `Gravity/Ragnarok`, [bundle.sh](../tools/wine-runtime/dock/bundle.sh)
+packages signed copies of the same loader inside ROSilicon.app. Each has a
+distinct name and bundle identifier. The Dock and app switcher can use the
+ROSilicon icon when the game's icons are unavailable.
+[Patch 0015](../Packaging/WineRuntime/patches/0015-winemac-ragnarok-dock-identity.patch)
+selects the loader by the Windows executable's path and falls back to the
+default loader if the named one is missing.
+
+| Windows executable | macOS app |
+| --- | --- |
+| `Ragnarok.exe` | Patch Client |
+| `Setup.exe` | Ragnarok Setup |
+| `Ragexe.exe` | Ragnarok |
 
 ## MoltenVK
 
