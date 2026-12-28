@@ -26,8 +26,8 @@ Everything below the launcher is x86_64, but Homebrew stopped building Intel
 bottles in September 2026, so the runtime is built on Apple Silicon under
 Rosetta 2: Xcode's clang compiles the host side for x86_64 against headers from
 the arm64 Homebrew, and mingw-w64 compiles the Windows side as it would anywhere.
-Wine loads FreeType, GnuTLS and Vulkan by name at run time, and configure
-learns those names by linking against x86_64 copies. The Vulkan loader and the
+Wine loads FreeType, GnuTLS and Vulkan by name at run time. Configure
+learns the first two names by linking against x86_64 copies. The Vulkan loader and the
 drivers behind it are described in [KosmicKrisp](kosmickrisp.md). Those copies,
 like the mtld3d and library overlays assembled into the tree, come from the
 runtime the lock pinned before, so each release is built on the last one; the
@@ -42,10 +42,10 @@ without it. The process itself is still `wine` to macOS, as it always was.
 
 ## MoltenVK
 
-Vulkan on macOS is MoltenVK, which the tree carries as
-`lib/external/libMoltenVK.dylib`, with `lib/wine/x86_64-unix/libvulkan.1.dylib`
-symlinked to it: there is no x86_64 Vulkan loader to probe, so `build.sh` tells
-configure that soname outright and `assemble.sh` makes it resolve.
+`build.sh` supplies the Vulkan loader name to configure. The symlink at
+`lib/wine/x86_64-unix/libvulkan.1.dylib` points to the Khronos loader in
+`lib/external`. The launcher uses `VK_DRIVER_FILES` to select the manifest for
+MoltenVK or KosmicKrisp. MoltenVK itself lives at `lib/external/libMoltenVK.dylib`.
 
 Unlike the other overlays it is not inherited from the previous runtime but
 rebuilt from the Khronos release `runtime-lock.json` pins — the

@@ -57,7 +57,7 @@ struct GameRunner: Sendable {
     /// Wine's debug channels and any extra variables set from the menu.
     /// Untouched by default, which is the launcher's own quiet environment.
     var options = LaunchOptions()
-    var keyboard = GameKeyboardSettings()
+    var macDriver = GameMacDriverSettings()
     /// The x87 hook 32-bit programs run under, for the game and Wine's tools
     /// alike. x87sidecar unless someone chose otherwise in the menu.
     var x87 = X87Backend.default
@@ -187,7 +187,7 @@ struct GameRunner: Sendable {
         }
         await applyOptions(to: &environment)
 
-        try await keyboard.apply(wine: paths.wine, environment: environment, reporter: reporter)
+        try await macDriver.apply(wine: paths.wine, environment: environment, reporter: reporter)
 
         await reporter.step(Strings.stepRunning)
         await reporter.log(Strings.logLaunching)
