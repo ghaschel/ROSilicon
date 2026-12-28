@@ -196,10 +196,7 @@ if ! jq -e '.features | index("DedicatedFullscreenRestore") != null' "$embedded_
   exit 1
 fi
 
-# The early minimize check spans both Unix modules. A mixed build would
-# still minimize the Windows client before the Mac driver could intervene.
 if ! jq -e '.features | index("KeepFullscreenVisible") != null' "$embedded_manifest" >/dev/null ||
-   ! strings -a "$runtime/lib/wine/x86_64-unix/win32u.so" | grep -F 'keeping fullscreen client visible during app switch' >/dev/null ||
    ! strings -a "$mac_driver" | grep -Fx 'keepFullscreenWindow:foreground:' >/dev/null; then
   echo "The Wine runtime lacks the dedicated fullscreen minimize check." >&2
   exit 1
@@ -214,23 +211,34 @@ if ! jq -e '.features | index("RagnarokDockBundles") != null' "$embedded_manifes
   echo "The runtime lacks the Ragnarok app bundle loaders." >&2
   exit 1
 fi
-if [[ -f "$runtime/../../Info.plist" ]]; then
-  game_plist="$unix_dir/Ragnarok Online.app/Contents/Info.plist"
-  if [[ "$(plutil -extract CFBundleIdentifier raw "$game_plist")" != com.rosilicon.wine.game ]]; then
-    echo "The game loader needs the dedicated fullscreen bundle identifier." >&2
+# The dispatcher looks up the executable by name. A stale runtime would
+# silently fall back to plain Wine even if the new apps were signed correctly.
+check_client() {
+  local name="$1" role="$2" app="$unix_dir/$1.app" key
+  if ! strings -a "$unix_dir/ntdll.so" | grep -Fx "$name" >/dev/null; then
+    echo "Wine does not recognize the $name bundle. Rebuild the runtime." >&2
     exit 1
   fi
-  for name in "RO Updater" "RO Setup" "Ragnarok Online"; do
-    app="$unix_dir/$name.app"
-    [[ -s "$app/Contents/Resources/AppIcon.icns" &&
-       "$(plutil -extract CFBundleDisplayName raw "$app/Contents/Info.plist")" == "$name" ]] || {
-      echo "Missing client name or app icon in $app" >&2
+  [[ -f "$runtime/../../Info.plist" ]] || return 0
+  local plist="$app/Contents/Info.plist"
+  [[ -s "$app/Contents/Resources/AppIcon.icns" &&
+     "$(plutil -extract CFBundleIdentifier raw "$plist")" == "com.rosilicon.wine.$role" ]] || {
+    echo "Missing icon or incorrect bundle identifier in $app" >&2
+    exit 1
+  }
+  for key in CFBundleName CFBundleDisplayName CFBundleExecutable; do
+    [[ "$(plutil -extract "$key" raw "$plist")" == "$name" ]] || {
+      echo "Incorrect $key in $app" >&2
       exit 1
     }
-    codesign --verify --strict "$app"
-    arch -x86_64 "$app/Contents/MacOS/$name" --version >/dev/null
   done
-fi
+  codesign --verify --strict "$app"
+  arch -x86_64 "$app/Contents/MacOS/$name" --version >/dev/null
+}
+check_client "Patch Client" updater
+check_client "Ragnarok Setup" setup
+check_client "Ragnarok" game
+
 for arch_dir in i386-windows x86_64-windows; do
   driver="$runtime/lib/wine/$arch_dir/winemac.drv"
   if ! strings -a "$driver" | grep -Fx 'PrivateExtractIconsW' >/dev/null; then

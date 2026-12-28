@@ -1,5 +1,5 @@
 diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
-index 557b8b9..f189380 100644
+index 557b8b9..a0c101f 100644
 --- a/dlls/win32u/window.c
 +++ b/dlls/win32u/window.c
 @@ -28,6 +28,7 @@
@@ -10,7 +10,7 @@ index 557b8b9..f189380 100644
  #include "wine/opengl_driver.h"
  #include "wine/server.h"
  #include "wine/debug.h"
-@@ -5037,6 +5038,17 @@ static BOOL show_window( HWND hwnd, INT cmd )
+@@ -5037,6 +5038,14 @@ static BOOL show_window( HWND hwnd, INT cmd )
          swp |= SWP_NOACTIVATE | SWP_NOZORDER;
          /* fall through */
      case SW_SHOWMINIMIZED:
@@ -20,10 +20,7 @@ index 557b8b9..f189380 100644
 +        if (rosilicon_minimize_candidate( style, cmd ) &&
 +            user_driver->pWindowMessage( hwnd, WM_ROSILICON_KEEP_FULLSCREEN,
 +                                         get_active_window() == hwnd && NtUserGetForegroundWindow() == hwnd, 0 ))
-+        {
-+            TRACE( "keeping fullscreen client visible during app switch %p\n", hwnd );
 +            goto done;
-+        }
 +#endif
          swp |= SWP_SHOWWINDOW | SWP_FRAMECHANGED;
          swp |= window_min_maximize( hwnd, cmd, &newPos );
@@ -190,3 +187,15 @@ index 0000000..8f19dd7
 +}
 +
 +#endif
+diff --git a/include/Makefile.in b/include/Makefile.in
+index 01faeee..166ef34 100644
+--- a/include/Makefile.in
++++ b/include/Makefile.in
+@@ -1144,6 +1144,7 @@ SOURCES = \
+ 	wine/plugplay.idl \
+ 	wine/rbtree.h \
+ 	wine/rosilicon_dock.h \
++	wine/rosilicon_fullscreen.h \
+ 	wine/schrpc.idl \
+ 	wine/server.h \
+ 	wine/server_protocol.h \

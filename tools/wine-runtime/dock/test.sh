@@ -3,7 +3,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-patches="$here/../../../Packaging/WineRuntime/patches"
+repo="$(cd "$here/../../.." && pwd)"
+patches="$repo/Packaging/WineRuntime/patches"
 work="$(mktemp -d "${TMPDIR:-/tmp}/rosilicon-dock.XXXXXX")"
 trap 'rm -r "$work"' EXIT
 cd "$work"
@@ -16,19 +17,26 @@ xcrun clang -Wall -Wextra -Werror -I include/wine "$here/test_dock.c" -o test_do
 # or GUI launches are needed to verify the bundle names and icon selection.
 resources="$work/Example App.app/Contents/Resources"
 root="$resources/Wine/lib/wine/x86_64-unix"
-mkdir -p "$root" icons
+mkdir -p "$root"
 cp test_dock "$root/wine"
-printf 'updater' > icons/Ragnarok.icns
-printf 'setup' > icons/Setup.icns
-RO_DOCK_ICONS="$work/icons" "$here/bundle.sh" "$resources" 1.0
-for name in "RO Updater" "RO Setup" "Ragnarok Online"; do
-    contents="$root/$name.app/Contents"
+swift "$repo/makeicon.swift" "$resources/ROSilicon.icns" "$repo/ROSilicon.icon"
+unset RO_DOCK_ICONS
+"$here/bundle.sh" "$resources" 1.0
+
+check_bundle() {
+    local name="$1" role="$2" key
+    local contents="$root/$name.app/Contents"
     [[ -x "$contents/MacOS/$name" ]]
     for key in CFBundleName CFBundleDisplayName CFBundleExecutable; do
         [[ "$(plutil -extract "$key" raw "$contents/Info.plist")" == "$name" ]]
     done
-    icon=Ragnarok
-    if [[ "$name" == "RO Setup" ]]; then icon=Setup; fi
-    cmp "icons/$icon.icns" "$contents/Resources/AppIcon.icns"
-done
-echo "Named app bundles and icon resources passed."
+    [[ "$(plutil -extract CFBundleIdentifier raw "$contents/Info.plist")" == "com.rosilicon.wine.$role" ]]
+    [[ "$(plutil -extract CFBundleIconFile raw "$contents/Info.plist")" == AppIcon.icns ]]
+    [[ -s "$contents/Resources/AppIcon.icns" && ! -L "$contents/Resources/AppIcon.icns" ]]
+    cmp "$resources/ROSilicon.icns" "$contents/Resources/AppIcon.icns"
+}
+
+check_bundle "Patch Client" updater
+check_bundle "Ragnarok Setup" setup
+check_bundle "Ragnarok" game
+echo "Bundle names, identifiers and default ROSilicon icons passed."
