@@ -36,7 +36,7 @@ check_bundle() {
     cmp "$resources/ROSilicon.icns" "$contents/Resources/AppIcon.icns"
 }
 
-check_bundle "RO Updater" updater
-check_bundle "RO Setup" setup
-check_bundle "Ragnarok Online" game
+check_bundle "Patch Client" updater
+check_bundle "Ragnarok Setup" setup
+check_bundle "Ragnarok" game
 echo "Bundle names, identifiers and default ROSilicon icons passed."

@@ -26,14 +26,14 @@ static void check(const WCHAR *image, const char *name, const WCHAR *icon)
 
 int main(void)
 {
-    check(u"C:\\Gravity\\Ragnarok\\Ragnarok.exe", "RO Updater", u"");
-    check(u"C:\\Gravity\\Ragnarok\\SETUP.EXE", "RO Setup", u"");
-    check(u"C:\\Gravity\\Ragnarok\\Ragexe.exe", "Ragnarok Online",
+    check(u"C:\\Gravity\\Ragnarok\\Ragnarok.exe", "Patch Client", u"");
+    check(u"C:\\Gravity\\Ragnarok\\SETUP.EXE", "Ragnarok Setup", u"");
+    check(u"C:\\Gravity\\Ragnarok\\Ragexe.exe", "Ragnarok",
           u"C:\\Gravity\\Ragnarok\\Ragnarok.exe");
-    check(u"Z:\\Alt Profile\\drive_c\\gravity\\Ragnarok\\RAGEXE.EXE", "Ragnarok Online",
+    check(u"Z:\\Alt Profile\\drive_c\\gravity\\Ragnarok\\RAGEXE.EXE", "Ragnarok",
           u"Z:\\Alt Profile\\drive_c\\gravity\\Ragnarok\\Ragnarok.exe");
 
-    check(u"C:/Gravity/Ragnarok/Setup.exe", "RO Setup", u"");
+    check(u"C:/Gravity/Ragnarok/Setup.exe", "Ragnarok Setup", u"");
     check(u"C:\\Other\\Setup.exe", NULL, u"");
     check(u"C:\\NonGravity\\Ragnarok\\Setup.exe", NULL, u"");
     check(u"C:\\Gravity\\Ragnarok\\Ragexe.exe.old", NULL, u"");
@@ -46,14 +46,14 @@ int main(void)
     const WCHAR image[] = u"C:\\Gravity\\Ragnarok\\Setup.exe!";
     struct rosilicon_dock app = {0};
     rosilicon_dock_init(&app, image, ARRAYSIZE(image) - 2);
-    assert(app.name && !strcmp(app.name, "RO Setup"));
+    assert(app.name && !strcmp(app.name, "Ragnarok Setup"));
 
     /* Room for Ragexe.exe but no room for the longer sibling name. */
     WCHAR path[MAX_PATH];
     const WCHAR suffix[] = u"\\Gravity\\Ragnarok\\Ragexe.exe";
     for (size_t i = 0; i < MAX_PATH - ARRAYSIZE(suffix); i++) path[i] = 'a';
     memcpy(path + MAX_PATH - ARRAYSIZE(suffix), suffix, sizeof(suffix));
-    check(path, "Ragnarok Online", u"");
+    check(path, "Ragnarok", u"");
     puts("Ragnarok app names and icon selection passed.");
     return 0;
 }

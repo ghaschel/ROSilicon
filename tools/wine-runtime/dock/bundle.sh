@@ -42,6 +42,6 @@ PLIST
     codesign --verify --strict "$app"
 }
 
-bundle "RO Updater" updater Ragnarok
-bundle "RO Setup" setup Setup
-bundle "Ragnarok Online" game Ragnarok
+bundle "Patch Client" updater Ragnarok
+bundle "Ragnarok Setup" setup Setup
+bundle "Ragnarok" game Ragnarok

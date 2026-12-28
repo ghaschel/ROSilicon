@@ -25,6 +25,7 @@ enum { SW_HIDE = 0, SW_SHOWMINIMIZED = 2, SW_MINIMIZE = 6, SW_SHOWMINNOACTIVE = 
 @end
 
 @interface WineWindow : TestWindow
+@property (copy) NSString *title;
 @property BOOL fixedFullscreen, disabled, noForeground, preventsAppActivation;
 @property BOOL isExcludedFromWindowsMenu, presentsVisibleContent, wouldBeVisible;
 @property BOOL isMiniaturized, fullscreen, isKeyWindow, isVisible;
@@ -55,6 +56,32 @@ enum { SW_HIDE = 0, SW_SHOWMINIMIZED = 2, SW_MINIMIZE = 6, SW_SHOWMINNOACTIVE = 
 
 static NSString *const game = @"com.rosilicon.wine.game";
 
+static void check_patch_client(void)
+{
+    NSString *updater = @"com.rosilicon.wine.updater";
+    WineWindow *window = [WineWindow new];
+    window.isVisible = window.wouldBeVisible = window.presentsVisibleContent = YES;
+    window.title = @"Patch Client";
+    assert(patch_client_window(updater, window));
+    assert(!fullscreen_switch_target(updater, window, YES));
+    for (NSString *other in @[game, @"com.rosilicon.wine.setup", @"com.rosilicon.wine"])
+        assert(!patch_client_window(other, window));
+
+    window.disabled = YES; /* A modal dialog can temporarily disable the patcher. */
+    assert(patch_client_window(updater, window));
+    window.disabled = NO;
+    window.parentWindow = [TestWindow new];
+    assert(!patch_client_window(updater, window));
+    window.parentWindow = nil;
+    window.preventsAppActivation = YES;
+    assert(!patch_client_window(updater, window));
+    window.preventsAppActivation = NO;
+    window.title = @"Patch Client Error";
+    assert(!patch_client_window(updater, window));
+    window.title = @"";
+    assert(!patch_client_window(updater, window));
+}
+
 static void check_minimize_requests(void)
 {
     unsigned int gameStyle = WS_VISIBLE | WS_POPUP;
@@ -76,6 +103,7 @@ int main(void)
     @autoreleasepool
     {
         check_minimize_requests();
+        check_patch_client();
         TestApplication *app = [TestApplication new];
         WineWindow *window = [WineWindow new];
         window.isVisible = window.wouldBeVisible = window.presentsVisibleContent = YES;
@@ -168,7 +196,7 @@ int main(void)
         assert(restore_fullscreen_game(&target, app) && !target);
         assert(window.restores == 1 && window.ordered == 1 && window.deminiaturized == 1);
         assert(window.focusRequests == 1);
-        puts("Dedicated fullscreen focus, minimize and restore checks passed.");
+        puts("Patch Client identification and dedicated fullscreen switching passed.");
     }
     return 0;
 }

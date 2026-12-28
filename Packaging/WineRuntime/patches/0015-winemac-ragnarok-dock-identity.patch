@@ -205,7 +205,7 @@ index bbd528d..98257e8 100644
      params.app_quit_request_callback = (UINT_PTR)macdrv_app_quit_request;
 diff --git a/include/wine/rosilicon_dock.h b/include/wine/rosilicon_dock.h
 new file mode 100644
-index 0000000..7c1d33e
+index 0000000..ab977e6
 --- /dev/null
 +++ b/include/wine/rosilicon_dock.h
 @@ -0,0 +1,48 @@
@@ -221,9 +221,9 @@ index 0000000..7c1d33e
 +{
 +    static const struct { const char *suffix, *name; int use_updater_icon; } roles[] =
 +    {
-+        { "\\gravity\\ragnarok\\ragnarok.exe", "RO Updater", 0 },
-+        { "\\gravity\\ragnarok\\setup.exe", "RO Setup", 0 },
-+        { "\\gravity\\ragnarok\\ragexe.exe", "Ragnarok Online", 1 }
++        { "\\gravity\\ragnarok\\ragnarok.exe", "Patch Client", 0 },
++        { "\\gravity\\ragnarok\\setup.exe", "Ragnarok Setup", 0 },
++        { "\\gravity\\ragnarok\\ragexe.exe", "Ragnarok", 1 }
 +    };
 +    unsigned int i;
 +
@@ -273,3 +273,15 @@ index ca55eb1..67830f7 100644
  #endif
      else
          path = build_path( dir, "ntdll.so" );
+diff --git a/include/Makefile.in b/include/Makefile.in
+index 793a296..01faeee 100644
+--- a/include/Makefile.in
++++ b/include/Makefile.in
+@@ -1143,6 +1143,7 @@ SOURCES = \
+ 	wine/orpc.idl \
+ 	wine/plugplay.idl \
+ 	wine/rbtree.h \
++	wine/rosilicon_dock.h \
+ 	wine/schrpc.idl \
+ 	wine/server.h \
+ 	wine/server_protocol.h \

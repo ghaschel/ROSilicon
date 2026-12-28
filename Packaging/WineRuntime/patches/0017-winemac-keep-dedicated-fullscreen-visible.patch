@@ -187,3 +187,15 @@ index 0000000..8f19dd7
 +}
 +
 +#endif
+diff --git a/include/Makefile.in b/include/Makefile.in
+index 01faeee..166ef34 100644
+--- a/include/Makefile.in
++++ b/include/Makefile.in
+@@ -1144,6 +1144,7 @@ SOURCES = \
+ 	wine/plugplay.idl \
+ 	wine/rbtree.h \
+ 	wine/rosilicon_dock.h \
++	wine/rosilicon_fullscreen.h \
+ 	wine/schrpc.idl \
+ 	wine/server.h \
+ 	wine/server_protocol.h \
