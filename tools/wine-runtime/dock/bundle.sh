@@ -38,6 +38,11 @@ bundle() {
 </dict>
 </plist>
 PLIST
+    # Ragexe owns the full-screen window in a separate app from the launcher.
+    if [[ "$role" == game ]]; then
+        plutil -insert LSApplicationCategoryType -string public.app-category.games "$contents/Info.plist"
+        plutil -insert LSSupportsGameMode -bool true "$contents/Info.plist"
+    fi
     codesign --force --sign - "$app"
     codesign --verify --strict "$app"
 }

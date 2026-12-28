@@ -29,13 +29,9 @@ final class LauncherModel: ObservableObject {
     @Published private(set) var log: [LogLine] = []
     @Published var failure: String?
     @Published var clientURLText = Paths.defaultClientURL.absoluteString
-    /// Metal's frame-rate overlay, remembered between launches so someone
-    /// chasing a stutter does not have to switch it on every time.
-    @Published var metalHUD = UserDefaults.standard.bool(forKey: LauncherModel.metalHUDKey) {
-        didSet { UserDefaults.standard.set(metalHUD, forKey: Self.metalHUDKey) }
-    }
-    /// The x87 hook the game runs under, from the ⌥ menu. Remembered like the
-    /// overlay; takes effect on the next launch.
+    /// The ⌥ menu changes the overlay for this launcher session only.
+    @Published var metalHUD = LaunchOptions.initialMetalHUD()
+    /// The x87 hook the game runs under, remembered for the next launch.
     @Published var x87Backend = X87Backend(
         rawValue: UserDefaults.standard.string(forKey: LauncherModel.x87BackendKey) ?? ""
     ) ?? .default {
@@ -138,7 +134,6 @@ final class LauncherModel: ObservableObject {
     private var playHold: Task<Void, Never>?
     private static let playHoldDuration: Duration = .seconds(5)
     private static let logLimit = 5_000
-    private static let metalHUDKey = "metalHUD"
     private static let x87BackendKey = "x87Backend"
     private static let vulkanDriverKey = "vulkanDriver"
     private static let d3d9BackendKey = "d3d9Backend"

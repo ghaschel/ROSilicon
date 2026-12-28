@@ -32,6 +32,17 @@ check_bundle() {
     done
     [[ "$(plutil -extract CFBundleIdentifier raw "$contents/Info.plist")" == "com.rosilicon.wine.$role" ]]
     [[ "$(plutil -extract CFBundleIconFile raw "$contents/Info.plist")" == AppIcon.icns ]]
+    if [[ "$role" == game ]]; then
+        [[ "$(plutil -extract LSApplicationCategoryType raw -expect string "$contents/Info.plist")" == public.app-category.games ]]
+        [[ "$(plutil -extract LSSupportsGameMode raw -expect bool "$contents/Info.plist")" == true ]]
+    else
+        for key in LSApplicationCategoryType LSSupportsGameMode; do
+            if plutil -extract "$key" raw "$contents/Info.plist" >/dev/null 2>&1; then
+                echo "Unexpected $key in $name" >&2
+                exit 1
+            fi
+        done
+    fi
     [[ -s "$contents/Resources/AppIcon.icns" && ! -L "$contents/Resources/AppIcon.icns" ]]
     cmp "$resources/ROSilicon.icns" "$contents/Resources/AppIcon.icns"
 }
@@ -39,4 +50,4 @@ check_bundle() {
 check_bundle "Patch Client" updater
 check_bundle "Ragnarok Setup" setup
 check_bundle "Ragnarok" game
-echo "Bundle names, identifiers and default ROSilicon icons passed."
+echo "Bundle names, identifiers, Game Mode settings and default ROSilicon icons passed."
